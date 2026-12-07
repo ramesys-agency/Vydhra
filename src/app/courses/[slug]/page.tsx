@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getCourseBySlug } from "@/lib/api";
 import CourseHero from "./components/CourseHero";
 
@@ -22,6 +22,10 @@ export default async function CourseDetailPage({ params }: PageProps) {
 
   if (!course) {
     notFound();
+  }
+
+  if (course.landingPage?.startsWith("/")) {
+    redirect(course.landingPage);
   }
 
   const comingSoon = course.status === "COMING_SOON";

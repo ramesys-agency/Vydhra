@@ -72,13 +72,16 @@ export async function getCourses(): Promise<Course[]> {
       return [];
     }
 
-    return courseData.map((c) => {
-      try { return mapCourse(c); }
-      catch (e) {
-        console.error("Error mapping course:", e, c);
-        return { id: c.id, title: c.name || "Error", slug: c.slug || `error-${c.id}`, pricing: {} } as unknown as Course;
-      }
-    });
+    return courseData
+      .map((c) => {
+        try { return mapCourse(c); }
+        catch (e) {
+          console.error("Error mapping course:", e, c);
+          return { id: c.id, title: c.name || "Error", slug: c.slug || `error-${c.id}`, pricing: {} } as unknown as Course;
+        }
+      })
+      // Unlisted courses (e.g. the ₹99 workshop) are sold only through their own landing page.
+      .filter((c) => c.listed !== false);
   } catch (error) {
     console.error("Error fetching courses:", error);
     throw new Error("Our backend services are currently unreachable. Please check your connection or try again later.");
@@ -87,7 +90,7 @@ export async function getCourses(): Promise<Course[]> {
 
 export async function getCourseBySlug(slug: string): Promise<Course | null> {
   try {
-    const res = await fetch(`${API_URL}/api/public/vydhra/courses/${slug}`, { cache: "no-store" });
+    const res = await fetch(`${API_URL}/api/public/vydhra/courses/${encodeURIComponent(slug)}`, { cache: "no-store" });
 
     if (!res.ok) {
       if (res.status === 404) return null;

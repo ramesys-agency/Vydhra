@@ -68,6 +68,10 @@ export interface Course {
   features?: string[];
   testimonials?: Testimonial[];
   batches?: CourseBatch[];
+  /** false = sold through its own landing page (e.g. a workshop): hidden from course lists. */
+  listed?: boolean;
+  /** Where the course's own landing page lives; its /courses/[slug] URLs redirect there. */
+  landingPage?: string;
   originalPrice?: number;
   originalPricing?: Record<string, number>;
 }
