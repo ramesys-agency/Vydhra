@@ -262,6 +262,7 @@ export default function RegisterForm({ event }: { event: WorkshopEvent }) {
                 paidAt: receipt.paidAt ?? new Date().toISOString(),
                 dateLabel: event.dateLabel,
                 timeLabel: event.timeLabel,
+                whatsappGroupUrl: typeof receipt.whatsappGroupUrl === "string" ? receipt.whatsappGroupUrl : null,
                 name: details.name,
                 email: details.email,
               }),
