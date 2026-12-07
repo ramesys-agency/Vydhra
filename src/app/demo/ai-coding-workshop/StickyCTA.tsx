@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WORKSHOP, hasFee } from "./workshop.config";
+import { WORKSHOP } from "./workshop.config";
+import { formatInr } from "./format";
 
 /** Compact mobile-only bar that links to the single registration form in the hero. */
-export default function StickyCTA() {
+export default function StickyCTA({ dateShort, price }: { dateShort: string; price: number }) {
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -42,8 +43,8 @@ export default function StickyCTA() {
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-foreground">
-            {WORKSHOP.dateShort} · {WORKSHOP.durationLabel}
-            {hasFee && ` · ₹${WORKSHOP.price}`}
+            {dateShort} · {WORKSHOP.durationLabel}
+            {price > 0 && ` · ${formatInr(price)}`}
           </p>
           <p className="truncate text-xs text-muted-foreground">{WORKSHOP.format} · No coding required</p>
         </div>

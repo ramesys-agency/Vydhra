@@ -1,7 +1,5 @@
-// Single source of truth for the "Beyond ChatGPT: Become an AI Power User" workshop page.
-// Event details, pricing, inclusions and FAQ copy all live here. Update this file, not page.tsx.
-//
-// ⚠️ Values marked PROVISIONAL must be confirmed by the organisers before promotion.
+// Page copy for the "Beyond ChatGPT: Become an AI Power User" workshop: skills, demos, syllabus, FAQs, etc.
+// Date, time, price, seats, WhatsApp group and coupons are managed in the admin dashboard's Workshops tab.
 
 export const WORKSHOP = {
   title: "Beyond ChatGPT: Become an AI Power User",
@@ -9,20 +7,14 @@ export const WORKSHOP = {
   tagline: "Stop Just Chatting. Start Getting Things Done.",
   supportingTagline: "Better Prompts. Smarter Tools. Real AI Workflows.",
 
-  // Confirmed by Vydhra (2026-12-07): 14 Feb 2027, ₹99 inclusive of taxes.
-  // The time slot was carried over from the previous date and has not been re-confirmed.
-  dateLabel: "Sunday, 14 February 2027",
-  dateShort: "14 Feb",
-  dateShortWithYear: "14 Feb 2027",
+  // FALLBACKS ONLY. The live date, time, price, seats and open/closed state are managed in the admin
+  // dashboard's Workshops tab and read at request time (see event.ts). These are used only if the admin API
+  // can't be reached, in which case registration is shown as unavailable.
   startsAt: "2027-02-14T11:00:00+05:30",
   endsAt: "2027-02-14T13:00:00+05:30",
-  timeLabel: "11:00 AM – 1:00 PM IST",
-  timezone: "IST",
   durationLabel: "2 Hours",
   format: "Live Online",
 
-  // Display price in INR, inclusive of GST. The amount actually charged is computed by the backend
-  // from the workshop course's pricing in the AdminDashboard (base ₹83.90 + 18% GST = ₹99.00).
   price: 99,
   priceNote: "incl. all taxes",
 
@@ -30,10 +22,9 @@ export const WORKSHOP = {
   // with this slug, and one batch for this date (its WhatsApp group link goes in the confirmation email).
   courseSlug: "ai-power-user-workshop",
 
-  // e.g. "Zoom" or "Google Meet". null = show only "Live Online".
   meetingPlatform: null as string | null,
 
-  // Allows search indexing. Date and price are confirmed.
+  // Allows search indexing.
   confirmed: true,
 
   whatsappNumber: "919477912256",
@@ -49,8 +40,6 @@ export const WORKSHOP = {
   privacyPolicyUrl: "/privacy",
 };
 
-export const hasFee = WORKSHOP.price > 0;
-export const payLabel = hasFee ? `Pay ₹${WORKSHOP.price} & Reserve My Seat` : "Reserve My Seat";
 
 // Presenters as named by Vydhra. Only add designation/experience/photo once Vydhra supplies verified details.
 export const PRESENTERS: { name: string; role?: string; photo?: string }[] = [
@@ -327,8 +316,8 @@ export const FAQS: Faq[] = [
     a: "As soon as your payment is confirmed, we email you a confirmation with a link to the workshop WhatsApp group. The session joining details are shared in that group.",
   },
   {
-    q: "Is the ₹99 fee inclusive of taxes?",
-    a: "Yes. ₹99 is the total you pay, including GST. You'll receive a receipt by email after payment.",
+    q: "Is the fee inclusive of taxes?",
+    a: "Yes. The price shown is the total you pay, including GST. You'll receive a receipt by email after payment.",
   },
   ...(WORKSHOP.recording ? [{ q: "Will a recording be available?", a: WORKSHOP.recording }] : []),
   ...(WORKSHOP.certificate ? [{ q: "Will I receive a certificate?", a: WORKSHOP.certificate }] : []),

@@ -8,7 +8,8 @@ import RegisterForm from "./RegisterForm";
 import StickyCTA from "./StickyCTA";
 import SyllabusModule from "./SyllabusModule";
 import CtaTracker from "./CtaTracker";
-import { getCourseBySlug } from "@/lib/api";
+import { getWorkshopEvent } from "./event";
+import { formatInr } from "./format";
 import {
   WORKSHOP,
   PRESENTERS,
@@ -22,13 +23,12 @@ import {
   INCLUSIONS,
   OPTIONAL_RESOURCES,
   FAQS,
-  hasFee,
   type DemoTool,
 } from "./workshop.config";
 
 const META_TITLE = "Beyond ChatGPT: AI Power User Workshop | Vydhra";
 const META_DESCRIPTION =
-  "A 2-hour live online workshop on 14 Feb 2027 (₹99): practical AI prompting, context engineering, reusable assistants and AI agents. No coding required.";
+  "A 2-hour live online workshop: practical AI prompting, context engineering, reusable assistants and AI agents. No coding required.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -96,23 +96,6 @@ function SectionHeading({
   );
 }
 
-// Registration is open only when the workshop course and its batch for this date exist in the AdminDashboard.
-async function getWorkshopBatch(): Promise<{ batchId: string | null; available: boolean }> {
-  try {
-    const course = await getCourseBySlug(WORKSHOP.courseSlug);
-    if (!course || course.status === "COMING_SOON") return { batchId: null, available: false };
-    const day = WORKSHOP.startsAt.slice(0, 10);
-    const open = (course.batches ?? []).filter((b) => b.status === "UPCOMING" || b.status === "ACTIVE");
-    const batch =
-      open.find((b) => new Date(b.startDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === day) ??
-      (open.length === 1 ? open[0] : null);
-    // A course with no batches can still be bought; one with batches needs the right one.
-    return { batchId: batch?.id ?? null, available: Boolean(batch) || (course.batches ?? []).length === 0 };
-  } catch {
-    return { batchId: null, available: false };
-  }
-}
-
 function ReserveButton({ className = "", cta }: { className?: string; cta: string }) {
   return (
     <a
@@ -127,13 +110,14 @@ function ReserveButton({ className = "", cta }: { className?: string; cta: strin
 }
 
 export default async function AIPowerUserWorkshopPage() {
-  const { batchId, available } = await getWorkshopBatch();
+  const event = await getWorkshopEvent();
+  const hasFee = event.price > 0;
   const resources = OPTIONAL_RESOURCES.filter((r) => r.confirmed);
   const total = TIMING.teaching + TIMING.flexibility + TIMING.qa;
   const details = [
-    { icon: "event", k: "Date", v: WORKSHOP.dateLabel },
-    { icon: "schedule", k: "Time", v: WORKSHOP.timeLabel },
-    { icon: "videocam", k: "Format", v: WORKSHOP.meetingPlatform ? `${WORKSHOP.format} · ${WORKSHOP.meetingPlatform}` : WORKSHOP.format },
+    { icon: "event", k: "Date", v: event.dateLabel },
+    { icon: "schedule", k: "Time", v: event.timeLabel },
+    { icon: "videocam", k: "Format", v: event.meetingPlatform ? `${WORKSHOP.format} · ${event.meetingPlatform}` : WORKSHOP.format },
     { icon: "hourglass_bottom", k: "Duration", v: WORKSHOP.durationLabel },
   ];
 
@@ -163,15 +147,16 @@ export default async function AIPowerUserWorkshopPage() {
               <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-bold text-foreground lg:hidden">
                 <span className="inline-flex items-center gap-1.5">
                   <Icon name="event" className="text-base text-primary" />
-                  {WORKSHOP.dateShortWithYear}
+                  {event.dateShortWithYear}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Icon name="schedule" className="text-base text-primary" />
-                  {WORKSHOP.timeLabel}
+                  {event.timeLabel}
                 </span>
                 {hasFee && (
                   <span className="inline-flex items-center gap-1.5">
-                    <Icon name="payments" className="text-base text-primary" />₹{WORKSHOP.price}{" "}
+                    <Icon name="payments" className="text-base text-primary" />
+                    {formatInr(event.price)}{" "}
                     <span className="font-medium text-muted-foreground">{WORKSHOP.priceNote}</span>
                   </span>
                 )}
@@ -203,16 +188,16 @@ export default async function AIPowerUserWorkshopPage() {
                 <div className="mb-6 border-b border-border pb-5">
                   <h2 className="text-2xl font-black tracking-tight text-foreground">Reserve your workshop seat</h2>
                   <p className="mt-1 text-sm font-medium text-muted-foreground">
-                    {WORKSHOP.dateLabel} · {WORKSHOP.timeLabel}
+                    {event.dateLabel} · {event.timeLabel}
                   </p>
                   {hasFee && (
                     <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-                      <span className="text-4xl font-black text-foreground">₹{WORKSHOP.price}</span>
+                      <span className="text-4xl font-black text-foreground">{formatInr(event.price)}</span>
                       <span className="text-sm font-medium text-muted-foreground">workshop fee · {WORKSHOP.priceNote}</span>
                     </p>
                   )}
                 </div>
-                <RegisterForm batchId={batchId} available={available} />
+                <RegisterForm event={event} />
               </div>
             </div>
 
@@ -528,7 +513,7 @@ export default async function AIPowerUserWorkshopPage() {
               <p className="mt-8 text-center text-sm text-muted-foreground">
                 Still have a question?{" "}
                 <a
-                  href={`https://wa.me/${WORKSHOP.whatsappNumber}?text=${encodeURIComponent(`Hi Vydhra, I have a question about "${WORKSHOP.title}" on ${WORKSHOP.dateShort}.`)}`}
+                  href={`https://wa.me/${WORKSHOP.whatsappNumber}?text=${encodeURIComponent(`Hi Vydhra, I have a question about "${WORKSHOP.title}" on ${event.dateShort}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-bold text-primary hover:underline"
@@ -562,7 +547,7 @@ export default async function AIPowerUserWorkshopPage() {
           </div>
         </section>
       </main>
-      <StickyCTA />
+      <StickyCTA dateShort={event.dateShort} price={event.price} />
       <CtaTracker />
     </>
   );
