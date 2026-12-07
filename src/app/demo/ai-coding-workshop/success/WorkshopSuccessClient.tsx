@@ -16,7 +16,13 @@ type Receipt = {
   email: string;
   dateLabel?: string;
   timeLabel?: string;
+  whatsappGroupUrl?: string | null;
 };
+
+/** Only a real WhatsApp invite link is ever rendered as a link. */
+function safeWhatsappUrl(url: string | null | undefined): string | null {
+  return url && /^https:\/\/chat\.whatsapp\.com\/\S+$/.test(url) ? url : null;
+}
 
 function Icon({ name, className = "" }: { name: string; className?: string }) {
   return (
@@ -48,6 +54,7 @@ export default function WorkshopSuccessClient() {
   }, [receipt]);
 
   if (receipt === undefined) return <main className="min-h-screen bg-background" />;
+  const groupUrl = safeWhatsappUrl(receipt?.whatsappGroupUrl);
 
   return (
     <>
@@ -84,6 +91,24 @@ export default function WorkshopSuccessClient() {
                 ))}
               </dl>
 
+              {groupUrl && (
+                <div className="mt-8 rounded-2xl border border-green-600/30 bg-green-600/5 p-5">
+                  <p className="font-bold text-foreground">Join the workshop WhatsApp group now</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    The session joining details and any updates are shared there.
+                  </p>
+                  <a
+                    href={groupUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-green-700"
+                  >
+                    <Icon name="groups" className="text-lg" />
+                    Join the WhatsApp group
+                  </a>
+                </div>
+              )}
+
               <h2 className="mt-10 text-lg font-bold text-foreground">What happens next</h2>
               <ol className="mt-4 space-y-4">
                 {[
@@ -101,7 +126,17 @@ export default function WorkshopSuccessClient() {
                   {
                     icon: "groups",
                     t: "Join the workshop WhatsApp group",
-                    d: <>The session joining details and any updates are shared in that group.</>,
+                    d: groupUrl ? (
+                      <>
+                        The session joining details and any updates are shared in that group.{" "}
+                        <a href={groupUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline">
+                          Join here
+                        </a>
+                        .
+                      </>
+                    ) : (
+                      <>The session joining details and any updates are shared in that group.</>
+                    ),
                   },
                   {
                     icon: "event",
