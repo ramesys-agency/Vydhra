@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import type { IconType } from "react-icons";
 import { SiCanva, SiClaude, SiGithubcopilot, SiGooglegemini } from "react-icons/si";
@@ -8,9 +7,11 @@ import WorkshopHeader from "./WorkshopHeader";
 import RegisterForm from "./RegisterForm";
 import StickyCTA from "./StickyCTA";
 import SyllabusModule from "./SyllabusModule";
+import CtaTracker from "./CtaTracker";
+import { getCourseBySlug } from "@/lib/api";
 import {
   WORKSHOP,
-  PRESENTER,
+  PRESENTERS,
   HERO_POINTS,
   BEFORE_AFTER,
   SKILLS,
@@ -27,7 +28,7 @@ import {
 
 const META_TITLE = "Beyond ChatGPT: AI Power User Workshop | Vydhra";
 const META_DESCRIPTION =
-  "Go beyond basic ChatGPT with practical AI prompting, context engineering, smarter tools, reusable assistants and AI agents in a live Vydhra workshop.";
+  "A 2-hour live online workshop on 14 Feb 2027 (₹99): practical AI prompting, context engineering, reusable assistants and AI agents. No coding required.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -95,10 +96,28 @@ function SectionHeading({
   );
 }
 
-function ReserveButton({ className = "" }: { className?: string }) {
+// Registration is open only when the workshop course and its batch for this date exist in the AdminDashboard.
+async function getWorkshopBatch(): Promise<{ batchId: string | null; available: boolean }> {
+  try {
+    const course = await getCourseBySlug(WORKSHOP.courseSlug);
+    if (!course || course.status === "COMING_SOON") return { batchId: null, available: false };
+    const day = WORKSHOP.startsAt.slice(0, 10);
+    const open = (course.batches ?? []).filter((b) => b.status === "UPCOMING" || b.status === "ACTIVE");
+    const batch =
+      open.find((b) => new Date(b.startDate).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) === day) ??
+      (open.length === 1 ? open[0] : null);
+    // A course with no batches can still be bought; one with batches needs the right one.
+    return { batchId: batch?.id ?? null, available: Boolean(batch) || (course.batches ?? []).length === 0 };
+  } catch {
+    return { batchId: null, available: false };
+  }
+}
+
+function ReserveButton({ className = "", cta }: { className?: string; cta: string }) {
   return (
     <a
       href="#register"
+      data-cta={cta}
       className={`inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-4 text-base font-bold text-white shadow-lg shadow-primary/25 transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 md:text-lg ${className}`}
     >
       Reserve My Seat
@@ -107,7 +126,8 @@ function ReserveButton({ className = "" }: { className?: string }) {
   );
 }
 
-export default function AIPowerUserWorkshopPage() {
+export default async function AIPowerUserWorkshopPage() {
+  const { batchId, available } = await getWorkshopBatch();
   const resources = OPTIONAL_RESOURCES.filter((r) => r.confirmed);
   const total = TIMING.teaching + TIMING.flexibility + TIMING.qa;
   const details = [
@@ -139,12 +159,30 @@ export default function AIPowerUserWorkshopPage() {
               </h1>
               <p className="mb-6 text-xl font-bold text-foreground sm:text-2xl">{WORKSHOP.tagline}</p>
 
+              {/* Mobile/tablet: key facts on the first screen (the registration card shows them on desktop). */}
+              <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-border bg-card px-4 py-3 text-sm font-bold text-foreground lg:hidden">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="event" className="text-base text-primary" />
+                  {WORKSHOP.dateShortWithYear}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon name="schedule" className="text-base text-primary" />
+                  {WORKSHOP.timeLabel}
+                </span>
+                {hasFee && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Icon name="payments" className="text-base text-primary" />₹{WORKSHOP.price}{" "}
+                    <span className="font-medium text-muted-foreground">{WORKSHOP.priceNote}</span>
+                  </span>
+                )}
+              </p>
+
               <div className="mb-8 max-w-2xl space-y-3 text-base leading-relaxed text-muted-foreground md:text-lg">
                 <p>
                   You already know how to ask AI questions. Now learn how to get better results, manage context, create
                   reusable assistants, choose the right AI tools, and understand AI agents.
                 </p>
-                <p>
+                <p className="hidden sm:block">
                   Go beyond basic prompting with practical techniques and real demonstrations you can apply to your
                   studies, career, or business.
                 </p>
@@ -158,7 +196,27 @@ export default function AIPowerUserWorkshopPage() {
                   </li>
                 ))}
               </ul>
+            </div>
 
+            <div id="register" className="scroll-mt-24 lg:sticky lg:top-28 lg:col-span-5 lg:row-span-2">
+              <div data-register-form className="rounded-3xl border border-border bg-card p-6 shadow-xl shadow-primary/5 md:p-8">
+                <div className="mb-6 border-b border-border pb-5">
+                  <h2 className="text-2xl font-black tracking-tight text-foreground">Reserve your workshop seat</h2>
+                  <p className="mt-1 text-sm font-medium text-muted-foreground">
+                    {WORKSHOP.dateLabel} · {WORKSHOP.timeLabel}
+                  </p>
+                  {hasFee && (
+                    <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-4xl font-black text-foreground">₹{WORKSHOP.price}</span>
+                      <span className="text-sm font-medium text-muted-foreground">workshop fee · {WORKSHOP.priceNote}</span>
+                    </p>
+                  )}
+                </div>
+                <RegisterForm batchId={batchId} available={available} />
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
               <dl className="grid max-w-2xl grid-cols-2 gap-3">
                 {details.map((m) => (
                   <div key={m.k} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
@@ -174,23 +232,6 @@ export default function AIPowerUserWorkshopPage() {
               </dl>
             </div>
 
-            <div id="register" className="scroll-mt-24 lg:sticky lg:top-28 lg:col-span-5">
-              <div data-register-form className="rounded-3xl border border-border bg-card p-6 shadow-xl shadow-primary/5 md:p-8">
-                <div className="mb-6 border-b border-border pb-5">
-                  <h2 className="text-2xl font-black tracking-tight text-foreground">Reserve your seat</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {WORKSHOP.dateLabel} · {WORKSHOP.timeLabel}
-                  </p>
-                  {hasFee && (
-                    <p className="mt-4 flex items-baseline gap-2">
-                      <span className="text-4xl font-black text-foreground">₹{WORKSHOP.price}</span>
-                      <span className="text-sm font-medium text-muted-foreground">workshop fee</span>
-                    </p>
-                  )}
-                </div>
-                <RegisterForm />
-              </div>
-            </div>
           </div>
         </section>
 
@@ -233,7 +274,7 @@ export default function AIPowerUserWorkshopPage() {
         <section id="learn" className={SECTION}>
           <div className="mx-auto max-w-7xl">
             <SectionHeading eyebrow="What you'll learn" title="Six Skills That Change How You Use AI">
-              <p>Practical techniques that help you get more value from the AI tools you already use.</p>
+              <p>Practical techniques that help you get more value from the AI tools you already use, explained in plain language.</p>
             </SectionHeading>
             <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {SKILLS.map((s) => (
@@ -244,7 +285,8 @@ export default function AIPowerUserWorkshopPage() {
                   <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
                     <Icon name={s.icon} className="text-2xl" />
                   </span>
-                  <h3 className="mb-2 text-lg font-bold tracking-tight text-foreground">{s.title}</h3>
+                  <p className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{s.title}</p>
+                  <h3 className="mb-2 text-lg font-bold leading-snug tracking-tight text-foreground">{s.plain}</h3>
                   <p className="leading-relaxed text-muted-foreground">{s.text}</p>
                 </li>
               ))}
@@ -275,7 +317,6 @@ export default function AIPowerUserWorkshopPage() {
                     </span>
                     <span className="font-mono text-xs font-bold text-zinc-400">Demo {String(i + 1).padStart(2, "0")}</span>
                   </div>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-zinc-400">{d.topic}</p>
                   <h3 className="mb-3 text-xl font-bold tracking-tight">{d.title}</h3>
                   <p className="mb-6 flex-1 leading-relaxed text-zinc-300">{d.text}</p>
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
@@ -293,7 +334,7 @@ export default function AIPowerUserWorkshopPage() {
               ))}
             </ol>
             <p className="mt-10 text-center text-sm text-zinc-400">
-              Demonstrations are presented live by the instructor. You&apos;ll see how each technique works and can try
+              Demonstrations are presented live by the presenters. You&apos;ll see how each technique works and can try
               it on your own afterward.
             </p>
           </div>
@@ -339,7 +380,7 @@ export default function AIPowerUserWorkshopPage() {
                     </div>
                   </dl>
                 </div>
-                <ReserveButton className="hidden lg:inline-flex" />
+                <ReserveButton className="hidden lg:inline-flex" cta="syllabus" />
               </div>
             </div>
 
@@ -399,38 +440,31 @@ export default function AIPowerUserWorkshopPage() {
               </div>
 
               <div className="lg:col-span-2">
-                {PRESENTER ? (
-                  <figure className="flex flex-col items-center rounded-2xl border border-border bg-background p-6 text-center">
-                    <Image
-                      src={PRESENTER.photo}
-                      alt={`Photo of ${PRESENTER.name}`}
-                      width={96}
-                      height={96}
-                      className="mb-4 h-24 w-24 rounded-full object-cover"
-                    />
-                    <figcaption>
-                      <p className="text-xs font-bold uppercase tracking-widest text-primary">Your presenter</p>
-                      <p className="mt-1 text-lg font-bold text-foreground">{PRESENTER.name}</p>
-                      <p className="text-sm font-medium text-foreground">{PRESENTER.designation}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{PRESENTER.experience}</p>
-                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{PRESENTER.intro}</p>
-                    </figcaption>
-                  </figure>
-                ) : (
-                  <div className="rounded-2xl border border-border bg-background p-6">
-                    <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-white">
-                      <Icon name="groups" />
-                    </span>
-                    <p className="text-xs font-bold uppercase tracking-widest text-primary">Presented by</p>
-                    <p className="mt-1 text-lg font-bold text-foreground">The Vydhra workshop team</p>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                      Vydhra is owned and operated by Ramesys Private Limited.
-                    </p>
-                    <Link href="/about" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
-                      About Vydhra <Icon name="arrow_forward" className="text-base" />
-                    </Link>
-                  </div>
-                )}
+                <div className="rounded-2xl border border-border bg-background p-6">
+                  <p className="text-xs font-bold uppercase tracking-widest text-primary">Your presenters</p>
+                  <ul className="mt-4 space-y-3">
+                    {PRESENTERS.map((p) => (
+                      <li key={p.name} className="flex items-center gap-3">
+                        <span
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-black text-white"
+                          aria-hidden="true"
+                        >
+                          {p.name.charAt(0)}
+                        </span>
+                        <div>
+                          <p className="text-lg font-bold leading-tight text-foreground">{p.name}</p>
+                          <p className="text-sm text-muted-foreground">{p.role ?? "Vydhra workshop team"}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                    Vydhra is owned and operated by Ramesys Private Limited.
+                  </p>
+                  <Link href="/about" className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
+                    About Vydhra <Icon name="arrow_forward" className="text-base" />
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
@@ -524,11 +558,12 @@ export default function AIPowerUserWorkshopPage() {
             <p className="mb-8 text-sm font-bold uppercase tracking-widest text-zinc-400">
               {WORKSHOP.format} • {WORKSHOP.durationLabel} • No coding required
             </p>
-            <ReserveButton />
+            <ReserveButton cta="final" />
           </div>
         </section>
       </main>
       <StickyCTA />
+      <CtaTracker />
     </>
   );
 }

@@ -9,28 +9,33 @@ export const WORKSHOP = {
   tagline: "Stop Just Chatting. Start Getting Things Done.",
   supportingTagline: "Better Prompts. Smarter Tools. Real AI Workflows.",
 
-  // PROVISIONAL: date, time and price carried over from the previous page, pending confirmation.
-  dateLabel: "Sunday, 29 November 2026",
-  dateShort: "29 Nov",
-  startsAt: "2026-11-29T11:00:00+05:30",
-  endsAt: "2026-11-29T13:00:00+05:30",
+  // Confirmed by Vydhra (2026-12-07): 14 Feb 2027, ₹99 inclusive of taxes.
+  // The time slot was carried over from the previous date and has not been re-confirmed.
+  dateLabel: "Sunday, 14 February 2027",
+  dateShort: "14 Feb",
+  dateShortWithYear: "14 Feb 2027",
+  startsAt: "2027-02-14T11:00:00+05:30",
+  endsAt: "2027-02-14T13:00:00+05:30",
   timeLabel: "11:00 AM – 1:00 PM IST",
   timezone: "IST",
   durationLabel: "2 Hours",
   format: "Live Online",
 
-  // Fee in INR. Set to 0 to show a plain "Reserve My Seat" button.
+  // Display price in INR, inclusive of GST. The amount actually charged is computed by the backend
+  // from the workshop course's pricing in the AdminDashboard (base ₹83.90 + 18% GST = ₹99.00).
   price: 99,
+  priceNote: "incl. all taxes",
+
+  // The workshop is sold through the same checkout as courses: a hidden course in the AdminDashboard
+  // with this slug, and one batch for this date (its WhatsApp group link goes in the confirmation email).
+  courseSlug: "ai-power-user-workshop",
 
   // e.g. "Zoom" or "Google Meet". null = show only "Live Online".
   meetingPlatform: null as string | null,
 
-  // Set to true only when date, time and price are confirmed (allows search indexing).
-  confirmed: false,
+  // Allows search indexing. Date and price are confirmed.
+  confirmed: true,
 
-  // Set NEXT_PUBLIC_WORKSHOP_PAYMENT_URL to a Razorpay Payment Page link (e.g. https://rzp.io/l/xxxx).
-  // Until then, the form opens WhatsApp with a pre-filled registration message.
-  paymentUrl: process.env.NEXT_PUBLIC_WORKSHOP_PAYMENT_URL || "",
   whatsappNumber: "919477912256",
   supportEmail: "support@vydhra.com",
 
@@ -41,33 +46,22 @@ export const WORKSHOP = {
   certificate: null as string | null,
   // Official refund terms. null hides the refund FAQ.
   refundPolicyUrl: "/terms" as string | null,
+  privacyPolicyUrl: "/privacy",
 };
 
 export const hasFee = WORKSHOP.price > 0;
 export const payLabel = hasFee ? `Pay ₹${WORKSHOP.price} & Reserve My Seat` : "Reserve My Seat";
 
-// Where the user goes after submitting the on-page form.
-export function getPaymentUrl(details?: { name: string; email: string; phone: string }) {
-  if (WORKSHOP.paymentUrl) return WORKSHOP.paymentUrl;
-  const who = details ? `\n\nName: ${details.name}\nEmail: ${details.email}\nWhatsApp: ${details.phone}` : "";
-  const fee = hasFee ? ` for ₹${WORKSHOP.price}. Please share the payment link.` : ".";
-  const msg = `Hi Vydhra,\n\nI'd like to register for "${WORKSHOP.title}" on ${WORKSHOP.dateLabel} (${WORKSHOP.timeLabel})${fee}${who}\n\nThank you!`;
-  return `https://wa.me/${WORKSHOP.whatsappNumber}?text=${encodeURIComponent(msg)}`;
-}
-
-// Verified presenter details only. null = show a "Vydhra workshop team" attribution instead.
-export const PRESENTER = null as null | {
-  name: string;
-  designation: string;
-  experience: string;
-  photo: string; // path under /public
-  intro: string;
-};
+// Presenters as named by Vydhra. Only add designation/experience/photo once Vydhra supplies verified details.
+export const PRESENTERS: { name: string; role?: string; photo?: string }[] = [
+  { name: "Arshad" },
+  { name: "Chirag" },
+];
 
 export const HERO_POINTS = [
-  "Better prompts, context engineering & reusable workflows",
-  "Real demonstrations with AI tools and integrations",
-  "Practical AI skills for everyday work and learning",
+  "Create clearer emails, reports and presentations",
+  "Analyse information and work with data more efficiently",
+  "Build reusable AI workflows for tasks you repeat",
 ];
 
 export const BEFORE_AFTER = [
@@ -85,36 +79,43 @@ export const BEFORE_AFTER = [
   },
 ];
 
+// `plain` is the plain-language explanation shown first; `title` stays as the technical label.
 export const SKILLS = [
   {
     icon: "tune",
     title: "Advanced Prompt Engineering",
-    text: "Use context, examples, structured instructions, XML-style organisation, and iterative prompt loops to get better results.",
+    plain: "Give AI clearer instructions, examples and feedback to improve the result.",
+    text: "Use context, examples, structured instructions and iterative prompt loops instead of accepting the first answer.",
   },
   {
     icon: "layers",
     title: "Context Engineering",
-    text: "Understand context windows, why long AI conversations can become confusing, and how to organise important information for ongoing work.",
+    plain: "Give AI the right background and information so it can help with ongoing work.",
+    text: "Learn why a longer chat isn't always better, and how to organise the information that matters for the task.",
   },
   {
     icon: "fact_check",
     title: "AI Reliability & Evaluation",
-    text: "Test prompts, question AI outputs, check sources, and identify incorrect or unsupported answers.",
+    plain: "Check AI outputs, verify important information and spot unsupported answers.",
+    text: "Test prompts, question answers and check sources. AI is a helper: human review still matters.",
   },
   {
     icon: "assistant",
     title: "Reusable AI Assistants",
-    text: "Explore Projects, reusable instructions, Skills, and task-specific workflows so you don't have to repeat the same prompts.",
+    plain: "Create repeatable instructions for tasks you perform regularly.",
+    text: "For example, a set-up you reuse every week to prepare a recurring email or report, instead of re-typing the same prompt.",
   },
   {
     icon: "hub",
     title: "The AI Ecosystem",
-    text: "Learn which tools are useful for writing, research, image generation, editable designs, coding, and connected workflows.",
+    plain: "Understand which AI tool is useful for which kind of task.",
+    text: "An overview of tools for writing, research, images, editable designs and coding. Tools and paid plans are not included.",
   },
   {
     icon: "smart_toy",
     title: "AI Agents",
-    text: "Understand how AI agents can use permitted tools, perform multi-step tasks, and support real-world work with human oversight.",
+    plain: "See how an AI system can use approved tools to complete steps, with human oversight.",
+    text: "A prepared demonstration of how agents work. This is not a session on building a production agent.",
   },
 ];
 
@@ -123,49 +124,43 @@ export type DemoTool = "chatgpt" | "claude" | "gemini" | "canva" | "copilot";
 export const DEMOS = [
   {
     icon: "mail",
-    topic: "Professional emails using prompt loops",
-    title: "Don't Accept the First AI Draft.",
-    text: "Watch an ordinary professional email become clearer and more effective through drafting, criticism, refinement, and verification.",
+    title: "Create a clearer professional email",
+    text: "Watch an ordinary email go through drafting, critique, refinement and a final check before sending.",
     technique: "Prompt Loops",
     tools: [] as DemoTool[],
   },
   {
     icon: "forum",
-    topic: "Managing long AI conversations",
-    title: "When Your AI Chat Gets Too Long.",
-    text: "See how conflicting instructions and outdated requirements affect responses, then prepare a structured context handoff and continue with clearer information.",
+    title: "Get better results from long AI conversations",
+    text: "See how to organise context and continue the work without carrying confusing or outdated instructions forward.",
     technique: "Context Engineering",
     tools: [] as DemoTool[],
   },
   {
     icon: "inventory_2",
-    topic: "Reusable AI assistants",
-    title: "Stop Rewriting the Same Prompts.",
-    text: "See how reusable instructions, Projects, and Skills turn repeatable tasks into organised AI workflows.",
-    technique: "Reusable Instructions & AI Assistants",
+    title: "Build a reusable assistant for repeat tasks",
+    text: "See how reusable instructions or an assistant can cut down on repeating the same prompts every time.",
+    technique: "Reusable Assistants",
     tools: [] as DemoTool[],
   },
   {
     icon: "palette",
-    topic: "ChatGPT + Canva",
-    title: "Stop Regenerating. Start Editing.",
-    text: "See how an AI-connected design workflow creates an editable poster, changes its wording, and refines the layout without rebuilding everything.",
+    title: "Create and edit a design with AI",
+    text: "See a ChatGPT + Canva workflow create a poster, and which parts stay editable so you can change them without starting over.",
     technique: "AI Integrations",
     tools: ["chatgpt", "canva"] as DemoTool[],
   },
   {
     icon: "alt_route",
-    topic: "Choosing the right AI tool",
-    title: "Use the Right AI for the Right Job.",
-    text: "When to use general AI assistants, Gemini's image capabilities, Canva for editable designs, and GitHub Copilot with VS Code for software development.",
+    title: "Choose the right AI tool for the job",
+    text: "Practical differences between selected tools, explained using one real task as the example.",
     technique: "AI Tool Selection",
     tools: ["claude", "gemini", "copilot"] as DemoTool[],
   },
   {
     icon: "support_agent",
-    topic: "AI agents in action",
-    title: "From Answering Questions to Taking Action.",
-    text: "A controlled demonstration where an AI agent uses permitted tools to investigate a fictional customer issue and prepare its next steps.",
+    title: "See an AI agent complete a multi-step task",
+    text: "A controlled demonstration: an agent uses approved tools to look into a fictional customer issue, with a human approving each step.",
     technique: "AI Agents & Tool Use",
     tools: [] as DemoTool[],
   },
@@ -329,7 +324,11 @@ export const FAQS: Faq[] = [
   },
   {
     q: "How will I receive the joining details?",
-    a: "After registration, joining instructions will be shared with you by the Vydhra team using the contact details you provide.",
+    a: "As soon as your payment is confirmed, we email you a confirmation with a link to the workshop WhatsApp group. The session joining details are shared in that group.",
+  },
+  {
+    q: "Is the ₹99 fee inclusive of taxes?",
+    a: "Yes. ₹99 is the total you pay, including GST. You'll receive a receipt by email after payment.",
   },
   ...(WORKSHOP.recording ? [{ q: "Will a recording be available?", a: WORKSHOP.recording }] : []),
   ...(WORKSHOP.certificate ? [{ q: "Will I receive a certificate?", a: WORKSHOP.certificate }] : []),

@@ -26,6 +26,10 @@ export default async function EnrollmentPage({ params }: PageProps) {
     notFound();
   }
 
+  if (course.landingPage?.startsWith("/")) {
+    redirect(course.landingPage);
+  }
+
   if (course.status === "COMING_SOON") {
     redirect(`/courses/${slug}`);
   }

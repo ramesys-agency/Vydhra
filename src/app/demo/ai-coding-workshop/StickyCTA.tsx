@@ -49,6 +49,7 @@ export default function StickyCTA() {
         </div>
         <a
           href="#register"
+          data-cta="sticky_bar"
           tabIndex={show ? undefined : -1}
           className="shrink-0 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-white shadow-lg shadow-primary/20 transition-colors hover:bg-orange-600"
         >
