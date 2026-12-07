@@ -14,6 +14,8 @@ type Receipt = {
   paidAt: string;
   name: string;
   email: string;
+  dateLabel?: string;
+  timeLabel?: string;
 };
 
 function Icon({ name, className = "" }: { name: string; className?: string }) {
@@ -66,8 +68,8 @@ export default function WorkshopSuccessClient() {
 
               <dl className="mt-8 divide-y divide-border rounded-2xl border border-border">
                 {[
-                  { k: "Date", v: WORKSHOP.dateLabel },
-                  { k: "Time", v: WORKSHOP.timeLabel },
+                  ...(receipt.dateLabel ? [{ k: "Date", v: receipt.dateLabel }] : []),
+                  ...(receipt.timeLabel ? [{ k: "Time", v: receipt.timeLabel }] : []),
                   { k: "Format", v: `${WORKSHOP.format} · ${WORKSHOP.durationLabel}` },
                   {
                     k: "Amount paid",
@@ -106,7 +108,7 @@ export default function WorkshopSuccessClient() {
                     t: "Block the time",
                     d: (
                       <>
-                        {WORKSHOP.dateLabel}, {WORKSHOP.timeLabel}.
+                        {receipt.dateLabel ? `${receipt.dateLabel}, ${receipt.timeLabel}.` : "See your confirmation email for the date and time."}
                       </>
                     ),
                   },

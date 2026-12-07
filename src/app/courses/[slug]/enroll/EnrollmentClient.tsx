@@ -188,6 +188,7 @@ export default function EnrollmentClient({
         body: JSON.stringify({
           code: coupon.trim(),
           amount: basePrice,
+          courseSlug: slug,
           currency,
           email: info.email || null,
         }),

@@ -5,7 +5,9 @@ import Script from "next/script";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiRazorpay } from "react-icons/si";
-import { WORKSHOP, hasFee, payLabel } from "./workshop.config";
+import { WORKSHOP } from "./workshop.config";
+import { formatInr } from "./format";
+import type { WorkshopEvent } from "./event";
 import { captureUtm, track, trackBeginCheckout } from "./analytics";
 
 // Optional: stored with the registration (as an enquiry) so follow-ups can be segmented.
@@ -61,7 +63,9 @@ function FieldError({ id, msg }: { id: string; msg?: string }) {
   );
 }
 
-export default function RegisterForm({ batchId, available }: { batchId: string | null; available: boolean }) {
+type AppliedCoupon = { code: string; discountAmount: number; total: number };
+
+export default function RegisterForm({ event }: { event: WorkshopEvent }) {
   const uid = useId();
   const router = useRouter();
   const [form, setForm] = useState({ name: "", email: "", phone: "", profile: "" });
@@ -70,7 +74,43 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
   const [status, setStatus] = useState<Status>("idle");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [started, setStarted] = useState(false);
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [checkingCoupon, setCheckingCoupon] = useState(false);
   const utm = useRef<Record<string, string>>({});
+
+  const total = coupon ? coupon.total : event.price;
+  const payLabel = total > 0 ? `Pay ${formatInr(total)} & Reserve My Seat` : "Reserve My Seat";
+
+  // Preview only: /enroll recomputes the discount server-side from the same rules.
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    setCheckingCoupon(true);
+    setCouponError(null);
+    try {
+      const res = await fetch("/api/coupon/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, courseSlug: WORKSHOP.courseSlug, currency: "INR", email: form.email || null }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) {
+        setCoupon(null);
+        setCouponError(data.error || "This code isn't valid.");
+        track("coupon_rejected", { coupon: code });
+        return;
+      }
+      setCoupon({ code: data.code, discountAmount: data.discountAmount, total: data.totalAmount });
+      track("coupon_applied", { coupon: data.code });
+    } catch {
+      setCouponError("Couldn't check the code. Please try again.");
+    } finally {
+      setCheckingCoupon(false);
+    }
+  }
 
   useEffect(() => {
     utm.current = captureUtm();
@@ -137,7 +177,8 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
       body: JSON.stringify({
         ...details,
         message: [
-          `[WORKSHOP REGISTRATION] ${WORKSHOP.title} · ${WORKSHOP.dateLabel} · ${WORKSHOP.timeLabel} · ₹${WORKSHOP.price}`,
+          `[WORKSHOP REGISTRATION] ${event.title} · ${event.dateLabel} · ${event.timeLabel} · ${formatInr(total)}`,
+          coupon && `Coupon: ${coupon.code}`,
           `Audience: ${form.profile || "Not specified"}`,
           utmText && `Source: ${utmText}`,
         ]
@@ -156,16 +197,20 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
           courseSlug: WORKSHOP.courseSlug,
           courseName: WORKSHOP.title,
           currency: "INR",
-          couponCode: null,
-          batchId,
+          couponCode: coupon?.code ?? null,
+          batchId: event.batchId,
           acceptedTerms: true,
         }),
       });
       const order = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(order.error || "We couldn't start the payment.");
+      if (!res.ok) {
+        const msg = String(order.error || "");
+        if (/batch is full/i.test(msg)) throw new Error("Sorry, this workshop is sold out.");
+        throw new Error(msg || "We couldn't start the payment.");
+      }
 
-      const amount: number = typeof order.totalAmount === "number" ? order.totalAmount : WORKSHOP.price;
-      trackBeginCheckout(amount);
+      const amount: number = typeof order.totalAmount === "number" ? order.totalAmount : total;
+      trackBeginCheckout(amount, coupon?.code);
       setStatus("paying");
 
       const rzp = new Razorpay({
@@ -174,7 +219,7 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
         currency: order.currency ?? "INR",
         order_id: order.orderId,
         name: "Vydhra",
-        description: WORKSHOP.title,
+        description: event.title,
         image: "/logo_vydhra_dark.png",
         prefill: { name: details.name, email: details.email, contact: details.phone },
         notes: { workshop: WORKSHOP.shortTitle, ...utm.current },
@@ -215,6 +260,8 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
                 amount: receipt.amount ?? amount,
                 currency: receipt.currency ?? "INR",
                 paidAt: receipt.paidAt ?? new Date().toISOString(),
+                dateLabel: event.dateLabel,
+                timeLabel: event.timeLabel,
                 name: details.name,
                 email: details.email,
               }),
@@ -265,16 +312,19 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
   const input =
     "w-full rounded-xl border border-border bg-background px-4 py-3 text-base text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20 aria-[invalid=true]:border-red-500";
   const label = "mb-1.5 block text-sm font-semibold text-foreground";
-  if (!available) {
+  if (event.status !== "open") {
+    const closed = event.status === "closed";
     return (
       <div className="rounded-2xl border border-border bg-muted p-5 text-sm text-foreground" role="status">
-        <p className="font-bold">Online registration is temporarily unavailable.</p>
+        <p className="font-bold">
+          {closed ? "Registration for this workshop is closed." : "Online registration is temporarily unavailable."}
+        </p>
         <p className="mt-1 text-muted-foreground">
-          Please try again in a few minutes, or{" "}
+          {closed ? "Questions? " : "Please try again in a few minutes, or "}
           <a href={`mailto:${WORKSHOP.supportEmail}`} className="font-semibold text-primary hover:underline">
             email {WORKSHOP.supportEmail}
-          </a>{" "}
-          and we&apos;ll help you register.
+          </a>
+          {closed ? "." : " and we'll help you register."}
         </p>
       </div>
     );
@@ -383,6 +433,71 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
         <FieldError id={errId("terms")} msg={errors.terms} />
       </div>
 
+      <div>
+        {!showCoupon && !coupon ? (
+          <button
+            type="button"
+            onClick={() => setShowCoupon(true)}
+            className="text-sm font-semibold text-primary underline-offset-2 hover:underline"
+          >
+            Have a coupon code?
+          </button>
+        ) : coupon ? (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-green-600/30 bg-green-600/10 px-4 py-3 text-sm">
+            <p className="text-foreground">
+              <span className="font-mono font-bold">{coupon.code}</span> applied: −{formatInr(coupon.discountAmount)}
+              <span className="text-muted-foreground"> (before GST)</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setCoupon(null);
+                setCouponInput("");
+              }}
+              className="shrink-0 font-semibold text-primary hover:underline"
+            >
+              Remove
+            </button>
+          </div>
+        ) : (
+          <div>
+            <label htmlFor={`${uid}-coupon`} className={label}>
+              Coupon code
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={`${uid}-coupon`}
+                className={`${input} font-mono uppercase`}
+                placeholder="Enter code"
+                autoComplete="off"
+                value={couponInput}
+                aria-invalid={couponError ? true : undefined}
+                aria-describedby={couponError ? `${uid}-coupon-error` : undefined}
+                onChange={(e) => {
+                  setCouponInput(e.target.value.toUpperCase());
+                  setCouponError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyCoupon();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={applyCoupon}
+                disabled={checkingCoupon || !couponInput.trim()}
+                className="shrink-0 rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
+              >
+                {checkingCoupon ? "Checking…" : "Apply"}
+              </button>
+            </div>
+            <FieldError id={`${uid}-coupon-error`} msg={couponError ?? undefined} />
+          </div>
+        )}
+      </div>
+
       {notice && (
         <div
           role="alert"
@@ -431,7 +546,7 @@ export default function RegisterForm({ batchId, available }: { batchId: string |
         {status === "verifying" && "Confirming your payment…"}
       </button>
 
-      {hasFee && (
+      {total > 0 && (
         <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
           <span className="material-icons text-sm text-green-600" aria-hidden="true">
             lock

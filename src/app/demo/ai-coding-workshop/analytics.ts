@@ -16,7 +16,6 @@ const ITEM = {
   item_id: WORKSHOP.courseSlug,
   item_name: WORKSHOP.title,
   item_category: "Workshop",
-  price: WORKSHOP.price,
   quantity: 1,
 };
 
@@ -25,8 +24,8 @@ export function track(event: string, params: Record<string, unknown> = {}) {
   window.gtag?.("event", event, { workshop: WORKSHOP.shortTitle, ...params });
 }
 
-export function trackBeginCheckout(value: number) {
-  track("begin_checkout", { currency: "INR", value, items: [{ ...ITEM, price: value }] });
+export function trackBeginCheckout(value: number, coupon?: string) {
+  track("begin_checkout", { currency: "INR", value, coupon, items: [{ ...ITEM, price: value }] });
 }
 
 /** Fires `purchase` once per verified payment id, even if the success page is reloaded. */
